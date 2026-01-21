@@ -2,14 +2,12 @@
 //  ContentView.swift
 //  PDFViewer_POC
 //
-//  Created on 20/01/26.
-//
+
 import SwiftUI
 import PDFKit
 import UniformTypeIdentifiers
 
 struct ContentView: View {
-
     @StateObject private var viewModel = PDFEditorViewModel()
     @State private var showImporter = false
     @State private var showSaver = false
@@ -17,27 +15,42 @@ struct ContentView: View {
 
     var body: some View {
         NavigationView {
-            Group {
+            VStack {
                 if let doc = viewModel.pdfDocument {
-                    VStack {
-                        EditorToolbarView(viewModel: viewModel) {
-                            pdfData = viewModel.exportPDFData()
-                            showSaver = pdfData != nil
+                    // FIX: viewModel.undoManager (Direct), NOT $viewModel.undoManager (Binding)
+                    HStack {
+                        Button(action: { viewModel.undoManager?.undo() }) {
+                            Image(systemName: "arrow.uturn.backward")
+                            Text("Undo")
                         }
-                        PDFKitView(viewModel: viewModel, pdfDocument: doc)
+                        .disabled(!(viewModel.undoManager?.canUndo ?? false))
+                        
+                        Spacer()
+                        
+                        Button(action: { viewModel.undoManager?.redo() }) {
+                            Text("Redo")
+                            Image(systemName: "arrow.uturn.forward")
+                        }
+                        .disabled(!(viewModel.undoManager?.canRedo ?? false))
                     }
+                    .padding(.horizontal)
+
+                    EditorToolbarView(viewModel: viewModel) {
+                        pdfData = viewModel.exportPDFData()
+                        showSaver = pdfData != nil
+                    }
+                    
+                    PDFKitView(viewModel: viewModel, pdfDocument: doc)
                 } else {
-                    Button("Load PDF") {
+                    Button("Open PDF from Files") {
                         showImporter = true
                     }
+                    .buttonStyle(.borderedProminent)
                 }
             }
-            .navigationTitle("PDF Editor")
+            .navigationTitle("PDF Markup")
         }
-        .fileImporter(
-            isPresented: $showImporter,
-            allowedContentTypes: [.pdf]
-        ) { result in
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf]) { result in
             if case let .success(url) = result {
                 viewModel.loadLocalPDF(url: url)
             }
