@@ -22,7 +22,6 @@ enum AnnotationTool: String, CaseIterable, Identifiable {
         }
     }
     
-    // Missing property that caused compiler timeout
     var iconName: String {
         switch self {
         case .pencil: return "pencil"
@@ -52,10 +51,10 @@ enum AnnotationTool: String, CaseIterable, Identifiable {
     
     var maxWidth: CGFloat {
         switch self {
-        case .pencil: return 5.0
-        case .marker: return 10.0
-        case .highlighter: return 20.0
-        case .eraser: return 15.0
+        case .pencil: return 20.0
+        case .marker: return 40.0
+        case .highlighter: return 80.0
+        case .eraser: return 100.0
         }
     }
 }

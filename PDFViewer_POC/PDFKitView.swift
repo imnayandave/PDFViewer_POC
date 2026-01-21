@@ -28,7 +28,7 @@ struct PDFKitView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: PDFView, context: Context) {
-        let isDrawing = viewModel.currentTool != nil && viewModel.currentTool != .eraser
+        let isDrawing = viewModel.currentTool != nil
         if let scrollView = uiView.subviews.first(where: { $0 is UIScrollView }) as? UIScrollView {
             scrollView.isScrollEnabled = !isDrawing
         }
@@ -47,19 +47,22 @@ struct PDFKitView: UIViewRepresentable {
         }
 
         @objc func handlePan(_ g: UIPanGestureRecognizer) {
-            guard let pdfView = pdfView,
-                  let tool = viewModel.currentTool,
-                  tool != .eraser else { return }
-
+            guard let pdfView = pdfView, let tool = viewModel.currentTool else { return }
             let viewPoint = g.location(in: pdfView)
             guard let page = pdfView.page(for: viewPoint, nearest: true) else { return }
             let pagePoint = pdfView.convert(viewPoint, to: page)
 
-            switch g.state {
-            case .began: viewModel.startAnnotation(on: page, at: pagePoint)
-            case .changed: viewModel.addPoint(pagePoint)
-            case .ended, .cancelled: viewModel.finishAnnotation()
-            default: break
+            if tool == .eraser {
+                if g.state == .began || g.state == .changed {
+                    viewModel.eraseAnnotation(at: pagePoint, on: page)
+                }
+            } else {
+                switch g.state {
+                case .began: viewModel.startAnnotation(on: page, at: pagePoint)
+                case .changed: viewModel.addPoint(pagePoint)
+                case .ended, .cancelled: viewModel.finishAnnotation()
+                default: break
+                }
             }
         }
     }

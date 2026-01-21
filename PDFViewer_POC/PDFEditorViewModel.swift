@@ -14,14 +14,12 @@ final class PDFEditorViewModel: ObservableObject {
     @Published var currentTool: AnnotationTool? = nil
     @Published var selectedColor: Color = .blue
     
-    @Published var pencilWidth: CGFloat = 2
-    @Published var markerWidth: CGFloat = 6
-    @Published var highlighterWidth: CGFloat = 12
-    @Published var eraserWidth: CGFloat = 10
+    @Published var pencilWidth: CGFloat = 4
+    @Published var markerWidth: CGFloat = 12
+    @Published var highlighterWidth: CGFloat = 30
+    @Published var eraserWidth: CGFloat = 40
 
-    // Access to the system UndoManager
     var undoManager: UndoManager?
-
     private var currentAnnotation: PDFAnnotation?
     private var currentPath = UIBezierPath()
 
@@ -53,17 +51,25 @@ final class PDFEditorViewModel: ObservableObject {
         pdfDocument = PDFDocument(url: url)
     }
 
-    // MARK: - Drawing Logic
-    
+    func eraseAnnotation(at point: CGPoint, on page: PDFPage) {
+        let hitRect = CGRect(x: point.x - eraserWidth/2, y: point.y - eraserWidth/2, width: eraserWidth, height: eraserWidth)
+        for annotation in page.annotations {
+            if annotation.type == "Ink" && annotation.bounds.intersects(hitRect) {
+                undoManager?.registerUndo(withTarget: self) { target in
+                    page.addAnnotation(annotation)
+                }
+                page.removeAnnotation(annotation)
+                break
+            }
+        }
+    }
+
     func startAnnotation(on page: PDFPage, at point: CGPoint) {
         guard let tool = currentTool, tool != .eraser else { return }
 
-        // 1. Initialize a new path
         currentPath = UIBezierPath()
         currentPath.move(to: point)
 
-        // 2. Create the annotation.
-        // Use the full page bounds to avoid clipping issues during live drawing.
         let annotation = PDFAnnotation(
             bounds: page.bounds(for: .mediaBox),
             forType: .ink,
@@ -75,32 +81,24 @@ final class PDFEditorViewModel: ObservableObject {
         border.lineWidth = currentStrokeWidth
         annotation.border = border
 
-        // 3. Add the initial path segment
-        annotation.add(currentPath)
-
-        // 4. Register Undo Action
         undoManager?.registerUndo(withTarget: self) { target in
             page.removeAnnotation(annotation)
         }
 
-        // 5. Add to page
         page.addAnnotation(annotation)
         currentAnnotation = annotation
+        annotation.add(currentPath)
     }
 
     func addPoint(_ point: CGPoint) {
         guard let annotation = currentAnnotation else { return }
-        
-        // FIX: To update a drawing in real-time without crashing,
-        // we remove the old path version and add the updated one.
         annotation.remove(currentPath)
         currentPath.addLine(to: point)
         annotation.add(currentPath)
     }
 
     func finishAnnotation() {
-        // Once drawing is finished, we keep the page-level bounds
-        // to ensure the mark doesn't "jump" or disappear.
+        // Fix: Do not shrink bounds here as it causes coordinate shifts and disappears the mark
         currentAnnotation = nil
         currentPath = UIBezierPath()
     }

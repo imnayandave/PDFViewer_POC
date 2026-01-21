@@ -15,13 +15,11 @@ struct EditorToolbarView: View {
         VStack(spacing: 12) {
             HStack {
                 ForEach(AnnotationTool.allCases) { tool in
-                    let isSelected = viewModel.currentTool == tool
-                    
                     Button(action: { viewModel.toggleTool(tool) }) {
                         Image(systemName: tool.iconName)
                             .padding(8)
-                            .background(isSelected ? Color.blue : Color.gray.opacity(0.2))
-                            .foregroundColor(isSelected ? .white : .primary)
+                            .background(viewModel.currentTool == tool ? Color.blue : Color.gray.opacity(0.2))
+                            .foregroundColor(viewModel.currentTool == tool ? .white : .primary)
                             .cornerRadius(8)
                     }
                 }

@@ -17,7 +17,6 @@ struct ContentView: View {
         NavigationView {
             VStack {
                 if let doc = viewModel.pdfDocument {
-                    // FIX: viewModel.undoManager (Direct), NOT $viewModel.undoManager (Binding)
                     HStack {
                         Button(action: { viewModel.undoManager?.undo() }) {
                             Image(systemName: "arrow.uturn.backward")
@@ -42,10 +41,8 @@ struct ContentView: View {
                     
                     PDFKitView(viewModel: viewModel, pdfDocument: doc)
                 } else {
-                    Button("Open PDF from Files") {
-                        showImporter = true
-                    }
-                    .buttonStyle(.borderedProminent)
+                    Button("Open PDF from Files") { showImporter = true }
+                        .buttonStyle(.borderedProminent)
                 }
             }
             .navigationTitle("PDF Markup")
