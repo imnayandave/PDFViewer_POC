@@ -14,6 +14,15 @@ struct EditorToolbarView: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack {
+                Button(action: { viewModel.undoManager?.undo() }) {
+                    Image(systemName: "arrow.uturn.backward")
+                        .padding(8)
+                        .background(Color.gray.opacity(0.2))
+                        .foregroundColor(.primary)
+                        .cornerRadius(8)
+                }
+                .disabled(!(viewModel.undoManager?.canUndo ?? false))
+                
                 ForEach(AnnotationTool.allCases) { tool in
                     Button(action: { viewModel.toggleTool(tool) }) {
                         Image(systemName: tool.iconName)
@@ -23,6 +32,15 @@ struct EditorToolbarView: View {
                             .cornerRadius(8)
                     }
                 }
+                
+                Button(action: { viewModel.undoManager?.redo() }) {
+                    Image(systemName: "arrow.uturn.forward")
+                        .padding(8)
+                        .background(Color.gray.opacity(0.2))
+                        .foregroundColor(.primary)
+                        .cornerRadius(8)
+                }
+                .disabled(!(viewModel.undoManager?.canRedo ?? false))
             }
 
             HStack {
@@ -34,13 +52,22 @@ struct EditorToolbarView: View {
                         get: { viewModel.currentStrokeWidth },
                         set: { viewModel.setStrokeWidth($0) }
                     ), in: tool.minWidth...tool.maxWidth)
+                } else {
+                    Spacer()
                 }
 
                 Button("Save", action: onSave)
                     .buttonStyle(.bordered)
             }
+            .frame(maxWidth: .infinity)
         }
-        .padding()
-        .background(Color(UIColor.secondarySystemBackground))
+        .padding(.horizontal)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .background {
+            Rectangle()
+                .fill(Color(UIColor.secondarySystemBackground))
+                .ignoresSafeArea(edges: .horizontal)
+        }
     }
 }

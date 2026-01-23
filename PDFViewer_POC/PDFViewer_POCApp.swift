@@ -11,7 +11,8 @@ import SwiftUI
 struct PDFViewer_POCApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+//            ContentView()
+            FileLoaderView()
         }
     }
 }

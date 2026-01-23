@@ -22,6 +22,7 @@ final class PDFEditorViewModel: ObservableObject {
     var undoManager: UndoManager?
     private var currentAnnotation: PDFAnnotation?
     private var currentPath = UIBezierPath()
+    private var originalPDFURL: URL?
 
     func toggleTool(_ tool: AnnotationTool) {
         currentTool = (currentTool == tool) ? nil : tool
@@ -49,6 +50,12 @@ final class PDFEditorViewModel: ObservableObject {
 
     func loadLocalPDF(url: URL) {
         pdfDocument = PDFDocument(url: url)
+        originalPDFURL = url
+    }
+    
+    var originalFileName: String? {
+        guard let url = originalPDFURL else { return nil }
+        return url.lastPathComponent
     }
 
     func eraseAnnotation(at point: CGPoint, on page: PDFPage) {

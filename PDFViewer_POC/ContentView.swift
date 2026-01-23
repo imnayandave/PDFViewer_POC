@@ -7,55 +7,43 @@ import SwiftUI
 import PDFKit
 import UniformTypeIdentifiers
 
+struct PDFSaveItem: Identifiable {
+    let id = UUID()
+    let data: Data
+    let originalFileName: String?
+}
+
 struct ContentView: View {
-    @StateObject private var viewModel = PDFEditorViewModel()
-    @State private var showImporter = false
-    @State private var showSaver = false
-    @State private var pdfData: Data?
+    @ObservedObject var viewModel: PDFEditorViewModel
+    @State private var saveItem: PDFSaveItem?
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationView {
-            VStack {
-                if let doc = viewModel.pdfDocument {
-                    HStack {
-                        Button(action: { viewModel.undoManager?.undo() }) {
-                            Image(systemName: "arrow.uturn.backward")
-                            Text("Undo")
-                        }
-                        .disabled(!(viewModel.undoManager?.canUndo ?? false))
-                        
-                        Spacer()
-                        
-                        Button(action: { viewModel.undoManager?.redo() }) {
-                            Text("Redo")
-                            Image(systemName: "arrow.uturn.forward")
-                        }
-                        .disabled(!(viewModel.undoManager?.canRedo ?? false))
-                    }
-                    .padding(.horizontal)
-
-                    EditorToolbarView(viewModel: viewModel) {
-                        pdfData = viewModel.exportPDFData()
-                        showSaver = pdfData != nil
-                    }
-                    
-                    PDFKitView(viewModel: viewModel, pdfDocument: doc)
-                } else {
-                    Button("Open PDF from Files") { showImporter = true }
-                        .buttonStyle(.borderedProminent)
+        VStack(spacing: 0) {
+            // Inside your save action in ContentView
+            EditorToolbarView(viewModel: viewModel) {
+                if let data = viewModel.exportPDFData() {
+                    // Set the save item directly - this ensures data is available when sheet shows
+                    self.saveItem = PDFSaveItem(data: data, originalFileName: viewModel.originalFileName)
                 }
             }
-            .navigationTitle("PDF Markup")
+            PDFKitView(viewModel: viewModel, pdfDocument: viewModel.pdfDocument!)
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf]) { result in
-            if case let .success(url) = result {
-                viewModel.loadLocalPDF(url: url)
+//        .navigationBarTitle("PDF Viewer", displayMode: .inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button(action: { dismiss() }) {
+                    HStack {
+                        Image(systemName: "chevron.left")
+                        Text("PDF Editor")
+                            .foregroundColor(.blue)
+                    }
+                }
             }
         }
-        .sheet(isPresented: $showSaver) {
-            if let data = pdfData {
-                PDFSavePicker(pdfData: data) { _ in }
-            }
+        .sheet(item: $saveItem) { item in
+            PDFSavePicker(pdfData: item.data, originalFileName: item.originalFileName) { _ in }
         }
     }
 }
